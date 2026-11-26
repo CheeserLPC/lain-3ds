@@ -1,0 +1,19 @@
+# Build outputs
+build-3ds/
+*.3dsx
+*.cia
+*.elf
+*.smdh
+*.bnr
+*.icn
+__pycache__/
+
+# Retail disc dumps & extracted copyrighted assets
+discs/
+*.bin
+*.cue
+*.iso
+SLPS_016.*
+romfs/
+platform/3ds/assets/
+platform/3ds/generated/
