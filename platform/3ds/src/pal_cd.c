@@ -241,11 +241,16 @@ static int read_sectors_into_cache(FILE *f, const DiscLbaEntry *entry, int lba)
     return got_secs;
 }
 
+static volatile bool sBgQuit = false;
+
 static void cd_bg_thread(void *arg)
 {
     (void)arg;
     for (;;) {
         LightEvent_Wait(&sBgJobEvent);
+        if (sBgQuit) {
+            break;
+        }
 
         LightLock_Lock(&sCdCacheLock);
         int lba = sBgReqLba;
@@ -317,6 +322,25 @@ static void ensure_cd_bg_init(void)
     } else {
         sBgThread = threadCreate(cd_bg_thread, NULL, CD_BG_STACK_SIZE, bg_prio, -2, false);
         sBgOnCore2 = false;
+    }
+}
+
+void pal_cd_shutdown(void)
+{
+    if (sBgThread) {
+        sBgQuit = true;
+        LightEvent_Signal(&sBgJobEvent);
+        threadJoin(sBgThread, U64_MAX);
+        threadFree(sBgThread);
+        sBgThread = NULL;
+    }
+    if (sBgFile) {
+        fclose(sBgFile);
+        sBgFile = NULL;
+    }
+    if (sOpenFile) {
+        fclose(sOpenFile);
+        sOpenFile = NULL;
     }
 }
 

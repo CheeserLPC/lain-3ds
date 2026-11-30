@@ -357,8 +357,17 @@ void pal_en_subs_draw(void)
     C3D_ImmDrawEnd();
 }
 
+void pal_en_subs_shutdown(void)
+{
+    if (sSubFile) {
+        fclose(sSubFile);
+        sSubFile = NULL;
+    }
+}
+
 #else
 
 void pal_en_subs_draw(void) {}
+void pal_en_subs_shutdown(void) {}
 
 #endif

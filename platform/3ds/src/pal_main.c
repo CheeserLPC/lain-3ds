@@ -6,6 +6,28 @@
 #include <stdlib.h>
 
 extern int __real_main(void);
+extern void pal_mdec_shutdown(void);
+extern void pal_cd_shutdown(void);
+extern void pal_audio_shutdown(void);
+extern void pal_en_subs_shutdown(void);
+
+static bool sPalShutDown = false;
+
+static void pal_shutdown(void)
+{
+    if (sPalShutDown) return;
+    sPalShutDown = true;
+
+    pal_mdec_shutdown();
+    pal_cd_shutdown();
+    pal_audio_shutdown();
+    pal_en_subs_shutdown();
+
+    romfsExit();
+    ndspExit();
+    C3D_Fini();
+    gfxExit();
+}
 
 static PrintConsole sBottomConsole;
 #if defined(TEST_AUTO_FMV) || defined(TEST_HW_LOG)
@@ -121,6 +143,7 @@ int __wrap_main(int argc, char **argv)
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE * 4);
     ndspInit();
     romfsInit();
+    atexit(pal_shutdown);
 
 #ifdef TEST_HW_LOG
     u32 *soc_buf = (u32 *)aligned_alloc(0x1000, 0x100000);
@@ -172,9 +195,6 @@ int __wrap_main(int argc, char **argv)
     socExit();
     free(soc_buf);
 #endif
-    romfsExit();
-    ndspExit();
-    C3D_Fini();
-    gfxExit();
+    pal_shutdown();
     return 0;
 }

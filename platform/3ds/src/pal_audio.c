@@ -581,6 +581,21 @@ static void ensure_audio_init(void)
     sAudioInited = true;
 }
 
+void pal_audio_shutdown(void)
+{
+    if (!sAudioInited) return;
+    ndspSetCallback(NULL, NULL);
+    ndspChnWaveBufClear(0);
+    ndspChnReset(0);
+    LightLock_Lock(&sAudioLock);
+    sAudioInited = false;
+    if (sWavePcmPool) {
+        linearFree(sWavePcmPool);
+        sWavePcmPool = NULL;
+    }
+    LightLock_Unlock(&sAudioLock);
+}
+
 /* =========================================================================
  * Voice Helpers (Caller holds sAudioLock)
  * ========================================================================= */

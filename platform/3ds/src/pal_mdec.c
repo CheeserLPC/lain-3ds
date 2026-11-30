@@ -564,11 +564,16 @@ static u32  sNextOutWords   = 0;
 static bool sNextOutPending = false;
 static bool sInOutCallback  = false;
 
+static volatile int sWorkerQuit = 0;
+
 static void mdec_worker_thread(void *arg)
 {
     (void)arg;
     for (;;) {
         LightEvent_Wait(&sWorkerJobEvent);
+        if (__atomic_load_n(&sWorkerQuit, __ATOMIC_ACQUIRE)) {
+            break;
+        }
 
         const u16 *ptr = sRlcPtr;
         const u16 *end = sRlcEnd;
@@ -665,6 +670,18 @@ static void ensure_mdec_init(void)
      * non-New3DS Citra, synchronous Core 0 decoding runs at 100% CPU without
      * LightEvent context-switch overhead. */
     sWorkerThread = threadCreate(mdec_worker_thread, NULL, WORKER_STACK_SIZE, worker_prio, 2, false);
+}
+
+void pal_mdec_shutdown(void)
+{
+    if (!sWorkerThread) return;
+    __atomic_store_n(&sWorkerCancel, 1, __ATOMIC_RELEASE);
+    __atomic_store_n(&sWorkerQuit, 1, __ATOMIC_RELEASE);
+    LightEvent_Signal(&sRingSpaceEvent);
+    LightEvent_Signal(&sWorkerJobEvent);
+    threadJoin(sWorkerThread, U64_MAX);
+    threadFree(sWorkerThread);
+    sWorkerThread = NULL;
 }
 
 /* -------------------------------------------------------------------------
